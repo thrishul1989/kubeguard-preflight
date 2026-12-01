@@ -12,7 +12,7 @@ This document records the work across the eight project lifecycle stages and lin
 | 4 | Test | Added parser, rules, log triage, CLI, and FastAPI TestClient coverage. Ran `pytest -v`; the latest recorded suite has 49 passing tests. |
 | 5 | Review | Reviewed the core branch against `main` and the project guidance; fixed document-boundary, secret-detection/redaction, and triage-priority gaps, then reran the suite. See the review screenshot below. |
 | 6 | Document | Added the project overview, architecture, installation and usage guidance in [README.md](../README.md), and this lifecycle record. |
-| 7 | Ship | Added a pinned Python slim image, non-root runtime, health check, and Render Blueprint in [Dockerfile](../Dockerfile) and [render.yaml](../render.yaml). |
+| 7 | Ship | Added a pinned Python slim image, non-root runtime, health check, and Render Blueprint in [Dockerfile](../Dockerfile) and [render.yaml](../render.yaml). Live service: [kubeguard-preflight.onrender.com](https://kubeguard-preflight.onrender.com). Screenshot: [07-live-deploy.png.jpg](evidence/07-live-deploy.png.jpg). |
 | 8 | Automate | Added push/PR CI, a weekly JSON-reporting audit workflow, sample manifest/config files, and the pre-PR audit skill. |
 
 ## Codex model and reasoning-effort metadata
@@ -37,6 +37,8 @@ All image files currently present in `docs/evidence/` are linked here:
 1. [Stage 1 — Understand](evidence/01-understand.png.jpg)
 2. [Stage 5 — Review PR](evidence/04-review-pr1.png.jpg)
 3. [Web UI and CLI](evidence/05-web-ui-and-cli.png.jpg)
+4. [Stage 6 — Document, Ship, and Automate](evidence/06-document-ship-automate.png.jpg)
+5. [Stage 7 — Live deployment](evidence/07-live-deploy.png.jpg)
 
 ### Stage 1 — Understand
 
@@ -49,3 +51,9 @@ All image files currently present in `docs/evidence/` are linked here:
 ### Web UI and CLI
 
 ![Web UI and CLI screenshot](evidence/05-web-ui-and-cli.png.jpg)
+
+### Stage 7 — Live deployment
+
+Live URL: [https://kubeguard-preflight.onrender.com](https://kubeguard-preflight.onrender.com)
+
+![Live deployment screenshot](evidence/07-live-deploy.png.jpg)

@@ -107,6 +107,10 @@ docker run --rm -p 8000:8000 kubeguard-preflight
 
 The image runs as an unprivileged user, has an HTTP health check on `/health`, and reads the service port from `PORT` (default `8000` locally). Render supplies `PORT` to web services (currently defaulting to `10000`); the container uses that value for both Uvicorn and its health check ([Render port requirements](https://render.com/docs/web-services#port-binding)). For Render, connect the repository as a Docker web service or use the included [`render.yaml`](render.yaml) Blueprint. The deployment health check uses `/health`.
 
+### Stage 7 — Ship: live deployment
+
+The live dashboard is deployed at [https://kubeguard-preflight.onrender.com](https://kubeguard-preflight.onrender.com). The deployment screenshot is [docs/evidence/07-live-deploy.png.jpg](docs/evidence/07-live-deploy.png.jpg).
+
 ## Automation
 
 - `.github/workflows/ci.yml` runs tests and audits the sample inputs on every push and pull request.
