@@ -96,7 +96,8 @@ def _looks_like_secret(key: str, value: Any) -> bool:
         return False
     if _HIGH_CONFIDENCE.fullmatch(candidate):
         return True
-    return bool(_SECRET_KEY.search(key) and len(candidate) >= 8 and not candidate.lower().startswith(("example", "dummy", "test")))
+    normalized_key = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key).lower()
+    return bool(_SECRET_KEY.search(normalized_key) and len(candidate) >= 8 and not candidate.lower().startswith(("example", "dummy", "test")))
 
 
 def _audit_doc(doc: ParsedDocument) -> list[Finding]:
@@ -131,6 +132,17 @@ def _audit_doc(doc: ParsedDocument) -> list[Finding]:
             findings.append(_finding("KG004", "MEDIUM", "Missing health probe",
                 f"Container {name!r} is missing {', '.join(missing_probes)}.", doc.source,
                 _line_for(doc, str(name)), doc.document, resource, "probes"))
+
+        # Kubernetes commonly stores literal environment credentials as
+        # {name: DB_PASSWORD, value: ...}; the scalar key alone is just "value".
+        env_entries = container.get("env", [])
+        if isinstance(env_entries, list):
+            for env in env_entries:
+                if isinstance(env, dict) and _looks_like_secret(str(env.get("name", "")), env.get("value")):
+                    env_name = str(env.get("name", "environment variable"))
+                    findings.append(_finding("KG005", "CRITICAL", "Hardcoded secret-like value",
+                        f"Container {name!r} has a non-placeholder credential in environment variable {env_name!r}; the value is redacted.",
+                        doc.source, _line_for(doc, env_name), doc.document, resource, f"env.{env_name}"))
 
     for key, value, path in _iter_scalars(obj):
         if _looks_like_secret(key, value):
@@ -183,10 +195,19 @@ def _audit_dockerfile(content: str, source: str) -> list[Finding]:
     # Scan Dockerfile literal assignments/arguments for credential-like values.
     for inst in instructions:
         if inst.instruction in {"ENV", "ARG"}:
-            for part in re.split(r"\s+", inst.value):
-                if "=" not in part:
-                    continue
-                key, value = part.split("=", 1)
+            assignments: list[tuple[str, str]] = []
+            if "=" in inst.value:
+                for part in re.split(r"\s+", inst.value):
+                    if "=" in part:
+                        key, value = part.split("=", 1)
+                        assignments.append((key, value))
+            else:
+                # Docker's legacy ENV form is `ENV key value`; ARG can also
+                # have a whitespace-delimited default in generated files.
+                parts = inst.value.split(None, 1)
+                if len(parts) == 2:
+                    assignments.append((parts[0], parts[1].strip("\"'")))
+            for key, value in assignments:
                 if _looks_like_secret(key, value):
                     findings.append(_finding("KG005", "CRITICAL", "Hardcoded secret-like value",
                         f"A non-placeholder value assigned to {key!r} resembles a credential; the value is redacted.",

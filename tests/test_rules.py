@@ -120,3 +120,37 @@ def test_dockerfile_secret_placeholders_are_ignored_and_real_value_redacted():
     secrets = [item for item in findings if item.rule_id == "KG005"]
     assert len(secrets) == 1
     assert "super-secret-value" not in secrets[0].message
+
+
+def test_kg005_detects_kubernetes_env_credentials_but_ignores_placeholders():
+    content = """apiVersion: v1
+kind: Pod
+metadata: {name: env-demo}
+spec:
+  containers:
+    - name: app
+      image: example/app:1.0
+      env:
+        - name: DB_PASSWORD
+          value: super-secret-value
+        - name: API_TOKEN
+          value: ${API_TOKEN}
+"""
+    findings, _ = audit_yaml(content)
+    secrets = [item for item in findings if item.rule_id == "KG005"]
+    assert len(secrets) == 1
+    assert secrets[0].field == "env.DB_PASSWORD"
+    assert "super-secret-value" not in secrets[0].message
+
+
+def test_dockerfile_legacy_env_form_is_scanned_and_descriptive_key_is_not_a_secret():
+    findings = audit_dockerfile("FROM python:3.12\nENV PASSWORD super-secret-value\nENV TOKEN_NAME demo-token\nUSER 10001\n")
+    secrets = [item for item in findings if item.rule_id == "KG005"]
+    assert len(secrets) == 1
+    assert "super-secret-value" not in secrets[0].message
+
+
+def test_latest_like_suffix_is_not_reported_as_floating_latest():
+    content = GOOD_CONTAINER.replace("example/app:1.2.3", "example/app:latest-debug")
+    findings, _ = audit_yaml(content)
+    assert "KG002" not in _ids(findings)

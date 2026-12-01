@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>KubeGuard Preflight</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182230;
+      --muted: #657386;
+      --line: #e3e8ef;
+      --surface: #ffffff;
+      --canvas: #f4f7fb;
+      --blue: #265de8;
+      --blue-dark: #1845bb;
+      --red: #b42318;
+      --amber: #9a6700;
+      --green: #067647;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    header { background: #111827; color: #fff; padding: 22px max(22px, calc((100vw - 1100px) / 2)); }
+    .brand { max-width: 1100px; margin: auto; display: flex; align-items: center; gap: 13px; }
+    .mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #dbeafe; color: #1746bd; font-weight: 850; }
+    h1 { font-size: 20px; letter-spacing: -.02em; margin: 0; }
+    header p { color: #b8c4d6; margin: 4px 0 0; font-size: 13px; }
+    main { width: min(1100px, calc(100% - 36px)); margin: 30px auto 60px; }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); gap: 8px; margin-bottom: 22px; }
+    .tab { appearance: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); background: none; padding: 12px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+    .tab[aria-selected="true"] { color: var(--blue-dark); border-bottom-color: var(--blue); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 18px #172b4d08; }
+    .editor { padding: 22px; }
+    .side { padding: 20px; }
+    h2 { margin: 0 0 7px; font-size: 19px; letter-spacing: -.02em; }
+    .intro { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    label { font-size: 13px; font-weight: 700; display: block; margin: 14px 0 7px; }
+    input, select, textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: var(--ink); font: inherit; }
+    input, select { min-height: 41px; padding: 8px 10px; }
+    textarea { min-height: 310px; padding: 13px; resize: vertical; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; }
+    #logs { min-height: 260px; }
+    input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid #265de83b; outline-offset: 1px; border-color: var(--blue); }
+    .row { display: grid; grid-template-columns: 1fr 190px; gap: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 14px; }
+    button.action { border: 1px solid #cbd5e1; background: #fff; color: var(--ink); border-radius: 9px; min-height: 40px; padding: 8px 13px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    button.action:hover { background: #f7f9fc; }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.primary:hover { background: var(--blue-dark); }
+    button:disabled { opacity: .6; cursor: progress; }
+    .preset-list { display: grid; gap: 9px; }
+    .preset-list button { text-align: left; width: 100%; min-height: 42px; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 15px; }
+    .results { margin-top: 20px; }
+    .result-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .result-head h2 { margin: 0; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    .badge { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 800; }
+    .badge.critical { background: #fee4e2; color: var(--red); }
+    .badge.high { background: #fff1cc; color: var(--amber); }
+    .badge.medium { background: #e8efff; color: #244bb3; }
+    .badge.neutral { background: #e9eef5; color: #475467; }
+    .issue { padding: 16px 18px; margin-top: 10px; border: 1px solid var(--line); border-left: 4px solid #94a3b8; border-radius: 12px; background: #fff; }
+    .issue.critical { border-left-color: var(--red); }
+    .issue.high { border-left-color: #d18a00; }
+    .issue.medium { border-left-color: var(--blue); }
+    .issue-top { display: flex; align-items: flex-start; gap: 10px; }
+    .issue h3 { margin: 0; font-size: 15px; }
+    .issue p { margin: 8px 0 0; color: #475467; font-size: 13px; line-height: 1.5; }
+    .issue .location { margin-left: auto; white-space: nowrap; color: var(--muted); font: 12px ui-monospace, monospace; }
+    .remediation { padding-top: 9px; border-top: 1px solid #edf0f4; margin-top: 11px !important; }
+    .notice { border-radius: 10px; background: #fef3c7; color: #713f12; padding: 12px 14px; font-size: 13px; line-height: 1.5; margin-top: 10px; }
+    .triage-box { padding: 19px; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .triage-box h3 { margin: 0 0 8px; font-size: 16px; }
+    .triage-box p { line-height: 1.55; font-size: 13px; color: #475467; }
+    .triage-box ul { padding-left: 19px; margin-bottom: 0; color: #344054; font-size: 13px; line-height: 1.65; }
+    .evidence { padding: 11px; background: #f5f7fa; border-radius: 8px; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; }
+    .empty-state { padding: 23px; text-align: center; color: var(--muted); background: white; border: 1px dashed #cbd5e1; border-radius: 12px; }
+    .status { min-height: 19px; color: var(--muted); font-size: 12px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 760px) {
+      header { padding: 18px; }
+      main { width: min(100% - 24px, 620px); margin-top: 18px; }
+      .layout { grid-template-columns: 1fr; }
+      .side { order: -1; }
+      .row { grid-template-columns: 1fr; gap: 0; }
+      textarea { min-height: 260px; }
+      .tab { flex: 1; padding-inline: 7px; font-size: 12px; }
+      .issue-top { flex-wrap: wrap; }
+      .issue .location { width: 100%; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true">K</div>
+      <div><h1>KubeGuard Preflight</h1><p>Catch configuration risks and find the signal in container logs.</p></div>
+    </div>
+  </header>
+  <main>
+    <div class="tabs" role="tablist" aria-label="Preflight tools">
+      <button class="tab" id="tab-audit" role="tab" aria-controls="panel-audit" aria-selected="true">Manifest &amp; Dockerfile Audit</button>
+      <button class="tab" id="tab-triage" role="tab" aria-controls="panel-triage" aria-selected="false">Container/CI Log Triage</button>
+    </div>
+
+    <section class="panel active" id="panel-audit" role="tabpanel" aria-labelledby="tab-audit">
+      <div class="layout">
+        <div class="card editor">
+          <h2>Audit an input</h2>
+          <p class="intro">Paste Kubernetes YAML or a Dockerfile. Findings include severity, source line, and a concrete remediation.</p>
+          <div class="row">
+            <div><label for="filename">File name</label><input id="filename" value="deployment.yaml" autocomplete="off"></div>
+            <div><label for="filetype">Input type</label><select id="filetype"><option value="auto">Auto detect</option><option value="yaml">Kubernetes YAML</option><option value="dockerfile">Dockerfile</option></select></div>
+          </div>
+          <label for="manifest">Manifest or Dockerfile</label>
+          <textarea id="manifest" spellcheck="false" aria-describedby="audit-status"></textarea>
+          <div class="actions"><button class="action primary" id="run-audit">Run audit</button><button class="action" id="clear-audit">Clear</button><span class="status" id="audit-status" role="status" aria-live="polite"></span></div>
+        </div>
+        <aside class="card side">
+          <h2>Try a sample</h2>
+          <p class="intro">Load an intentionally risky example into the editor.</p>
+          <div class="preset-list">
+            <button class="action" id="sample-yaml">Broken Kubernetes YAML</button>
+            <button class="action" id="sample-docker">Broken Dockerfile</button>
+          </div>
+          <p class="hint">Audits run through the same rule engine as the CLI. Secret-like values are redacted from findings.</p>
+        </aside>
+      </div>
+      <section class="results" id="audit-results" aria-live="polite"></section>
+    </section>
+
+    <section class="panel" id="panel-triage" role="tabpanel" aria-labelledby="tab-triage">
+      <div class="layout">
+        <div class="card editor">
+          <h2>Summarize a log excerpt</h2>
+          <p class="intro">Paste container or CI output to find a likely failure category, supporting lines, and next steps.</p>
+          <label for="logs">Container or CI log</label>
+          <textarea id="logs" spellcheck="false" aria-describedby="triage-status"></textarea>
+          <div class="actions"><button class="action primary" id="run-triage">Triage logs</button><button class="action" id="clear-triage">Clear</button><span class="status" id="triage-status" role="status" aria-live="polite"></span></div>
+        </div>
+        <aside class="card side">
+          <h2>Try a sample</h2>
+          <p class="intro">Choose a familiar Kubernetes failure signature.</p>
+          <div class="preset-list">
+            <button class="action" id="sample-oom">OOMKilled</button>
+            <button class="action" id="sample-crash">CrashLoopBackOff</button>
+          </div>
+          <p class="hint">Short or truncated excerpts are marked as partial and receive lower confidence.</p>
+        </aside>
+      </div>
+      <section class="results" id="triage-results" aria-live="polite"></section>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function setBusy(button, status, text) {
+      button.disabled = true;
+      status.textContent = text;
+    }
+    function severityClass(severity) { return severity.toLowerCase(); }
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+    function setExport(containerId, exportData) {
+      const button = document.createElement('button');
+      button.className = 'action'; button.textContent = 'Export JSON';
+      button.addEventListener('click', () => {
+        if (!exportData) return;
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = 'kubeguard-result.json'; anchor.click(); URL.revokeObjectURL(url);
+      });
+      $(containerId).querySelector('.result-head').append(button);
+    }
+    function renderAudit(data) {
+      const root = $('audit-results');
+      root.innerHTML = `<div class="result-head"><h2>Audit results</h2></div>`;
+      const badges = document.createElement('div'); badges.className = 'badges';
+      ['CRITICAL','HIGH','MEDIUM'].forEach((severity) => {
+        const badge = document.createElement('span'); badge.className = `badge ${severityClass(severity)}`;
+        badge.textContent = `${severity} · ${data.summary[severity] || 0}`; badges.append(badge);
+      });
+      root.append(badges);
+      setExport('audit-results', data);
+      if (data.empty) root.insertAdjacentHTML('beforeend', '<div class="notice">Empty input: no resources or Dockerfile instructions were audited.</div>');
+      (data.errors || []).forEach((issue) => {
+        const notice = document.createElement('div'); notice.className = 'notice';
+        notice.textContent = `Input error${issue.line ? ` at line ${issue.line}` : ''}: ${issue.message}`; root.append(notice);
+      });
+      if (!data.findings.length && !data.errors.length && !data.empty) {
+        root.insertAdjacentHTML('beforeend', '<div class="empty-state">No findings. The supplied input passed the current checks.</div>');
+      }
+      data.findings.forEach((finding) => {
+        const issue = document.createElement('article'); issue.className = `issue ${severityClass(finding.severity)}`;
+        const where = [finding.source, finding.line ? `line ${finding.line}` : null, finding.resource].filter(Boolean).join(' · ');
+        issue.innerHTML = `<div class="issue-top"><span class="badge ${severityClass(finding.severity)}">${escapeHtml(finding.severity)} · ${escapeHtml(finding.rule_id)}</span><h3>${escapeHtml(finding.title)}</h3><span class="location">${escapeHtml(where)}</span></div><p>${escapeHtml(finding.message)}</p><p class="remediation"><strong>Remediation:</strong> ${escapeHtml(finding.remediation)}</p>`;
+        root.append(issue);
+      });
+    }
+    function renderTriage(data) {
+      const root = $('triage-results');
+      root.innerHTML = `<div class="result-head"><h2>Triage summary</h2></div>`;
+      setExport('triage-results', data);
+      const card = document.createElement('article'); card.className = 'triage-box';
+      card.innerHTML = `<div class="badges"><span class="badge neutral">${escapeHtml(data.category)}</span><span class="badge neutral">${escapeHtml(data.confidence)} confidence${data.partial ? ' · partial input' : ''}</span></div><h3>${escapeHtml(data.summary)}</h3><p><strong>Likely cause:</strong> ${escapeHtml(data.likely_cause)}</p>`;
+      if (data.evidence.length) {
+        const evidence = document.createElement('div'); evidence.className = 'evidence'; evidence.innerHTML = data.evidence.map(escapeHtml).join('<br>');
+        card.append(evidence);
+      }
+      const list = document.createElement('ul'); data.next_steps.forEach((step) => { const item = document.createElement('li'); item.textContent = step; list.append(item); });
+      card.append(list); root.append(card);
+    }
+    async function postJson(path, body) {
+      const response = await fetch(path, {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail?.[0]?.msg || data.detail || `Request failed (${response.status})`);
+      return data;
+    }
+    $('run-audit').addEventListener('click', async () => {
+      const button = $('run-audit'), status = $('audit-status'); setBusy(button, status, 'Auditing…');
+      try {
+        const type = $('filetype').value;
+        const data = await postJson('/api/audit', {filename: $('filename').value || 'manifest.yaml', file_type: type === 'auto' ? null : type, content: $('manifest').value});
+        renderAudit(data); status.textContent = 'Audit complete.';
+      } catch (error) { status.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+    $('run-triage').addEventListener('click', async () => {
+      const button = $('run-triage'), status = $('triage-status'); setBusy(button, status, 'Triaging…');
+      try { renderTriage(await postJson('/api/triage', {logs: $('logs').value})); status.textContent = 'Triage complete.'; }
+      catch (error) { status.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+    $('clear-audit').addEventListener('click', () => { $('manifest').value = ''; $('audit-results').replaceChildren(); $('audit-status').textContent = ''; });
+    $('clear-triage').addEventListener('click', () => { $('logs').value = ''; $('triage-results').replaceChildren(); $('triage-status').textContent = ''; });
+    $('sample-yaml').addEventListener('click', () => {
+      $('filename').value = 'broken-deployment.yaml'; $('filetype').value = 'yaml';
+      $('manifest').value = `apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: demo\nspec:\n  replicas: 1\n  selector:\n    matchLabels: {app: demo}\n  template:\n    metadata:\n      labels: {app: demo}\n    spec:\n      containers:\n        - name: web\n          image: nginx:latest\n          securityContext:\n            privileged: true\n          env:\n            - name: API_TOKEN\n              value: \"${'${'}API_TOKEN}\"\n`;
+      $('audit-results').replaceChildren(); $('audit-status').textContent = 'Broken YAML sample loaded.';
+    });
+    $('sample-docker').addEventListener('click', () => {
+      $('filename').value = 'Dockerfile'; $('filetype').value = 'dockerfile';
+      $('manifest').value = `FROM python:latest\nWORKDIR /app\nCOPY . .\nENV API_TOKEN=CHANGEME\nCMD [\"python\", \"app.py\"]\n`;
+      $('audit-results').replaceChildren(); $('audit-status').textContent = 'Broken Dockerfile sample loaded.';
+    });
+    $('sample-oom').addEventListener('click', () => {
+      $('logs').value = `2026-01-12T10:15:00Z Starting worker\nWarning: container terminated with reason OOMKilled\nLast State: Terminated, exit code 137\nPod restarted by kubelet\n`;
+      $('triage-results').replaceChildren(); $('triage-status').textContent = 'OOMKilled sample loaded.';
+    });
+    $('sample-crash').addEventListener('click', () => {
+      $('logs').value = `2026-01-12T10:15:00Z Starting web container\nModuleNotFoundError: No module named 'requests'\nBack-off restarting failed container: CrashLoopBackOff\nProcess exited with status 1\n`;
+      $('triage-results').replaceChildren(); $('triage-status').textContent = 'CrashLoopBackOff sample loaded.';
+    });
+    document.querySelectorAll('[role="tab"]').forEach((tab) => tab.addEventListener('click', () => {
+      document.querySelectorAll('[role="tab"]').forEach((item) => item.setAttribute('aria-selected', item === tab ? 'true' : 'false'));
+      document.querySelectorAll('.panel').forEach((panel) => panel.classList.toggle('active', panel.id === tab.getAttribute('aria-controls')));
+    }));
+  </script>
+</body>
+</html>

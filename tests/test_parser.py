@@ -35,6 +35,13 @@ def test_empty_and_comment_only_yaml_are_marked_empty():
     assert parse_yaml("# only a comment\n---\n# still empty\n").empty
 
 
+def test_indented_yaml_document_marker_inside_block_scalar_is_not_a_boundary():
+    result = parse_yaml("apiVersion: v1\nkind: ConfigMap\ndata:\n  note: |\n    keep this marker as text\n    ---\n    and this line too\n", "scalar.yaml")
+    assert len(result.documents) == 1
+    assert not result.issues
+    assert "---" in result.documents[0].data["data"]["note"]
+
+
 def test_parse_dockerfile_skips_comments_and_tracks_lines_and_continuations():
     content = "# base image\nFROM python:3.11-slim\nENV A=1 \\\n B=2\nUSER 10001\n"
     instructions = parse_dockerfile(content)

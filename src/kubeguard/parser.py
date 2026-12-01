@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from typing import Any
 
 import yaml
@@ -55,7 +56,9 @@ def parse_yaml(content: str, source: str = "<string>") -> ParseResult:
     # Delimiters are handled as document boundaries only when they are YAML markers.
     starts = [0]
     for i, line in enumerate(lines):
-        if line.strip() == "---":
+        # YAML document indicators must start in column zero. Do not split on
+        # indented `---` content inside block scalars.
+        if re.match(r"^---[ \t]*(?:#.*)?(?:\r?\n)?$", line):
             starts.append(i + 1)
     chunks: list[tuple[int, str]] = []
     for idx, start in enumerate(starts):
