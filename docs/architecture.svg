@@ -1,0 +1,71 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="title desc">
+  <title id="title">KubeGuard Preflight architecture</title>
+  <desc id="desc">CLI and FastAPI web UI call shared parsing, audit rules, and log triage components. GitHub Actions runs automated tests on pull requests.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52627a" />
+    </marker>
+    <style>
+      text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #172033; }
+      .title { font-size: 28px; font-weight: 700; }
+      .subtitle { font-size: 14px; fill: #52627a; }
+      .head { font-size: 17px; font-weight: 700; }
+      .body { font-size: 13px; fill: #34425a; }
+      .small { font-size: 12px; fill: #52627a; }
+      .box { stroke-width: 1.5; rx: 14; }
+      .arrow { fill: none; stroke: #52627a; stroke-width: 2; marker-end: url(#arrow); }
+      .dashed { stroke-dasharray: 7 6; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="650" fill="#f6f8fc" />
+  <text x="56" y="58" class="title">KubeGuard Preflight</text>
+  <text x="56" y="84" class="subtitle">Shared analysis core for local audits, web requests, and pull request automation</text>
+
+  <!-- User-facing entry points -->
+  <rect x="56" y="135" width="270" height="112" class="box" fill="#e8f1ff" stroke="#77a6ec" />
+  <text x="82" y="172" class="head">CLI</text>
+  <text x="82" y="198" class="body">Local manifest, Dockerfile, and log checks</text>
+  <text x="82" y="220" class="small">Terminal output for developer workflows</text>
+
+  <rect x="56" y="292" width="270" height="130" class="box" fill="#e8f7f1" stroke="#73c5a3" />
+  <text x="82" y="330" class="head">FastAPI Web UI</text>
+  <text x="82" y="356" class="body">API routes + static/index.html dashboard</text>
+  <text x="82" y="379" class="small">Upload or paste input; inspect findings</text>
+  <text x="82" y="400" class="small">Uvicorn serves the ASGI application</text>
+
+  <!-- Shared pure core -->
+  <rect x="421" y="122" width="645" height="332" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="451" y="157" class="head">Shared analysis core</text>
+  <text x="451" y="180" class="small">Framework-independent functions return structured, source-aware results</text>
+
+  <rect x="460" y="208" width="260" height="92" class="box" fill="#fff4df" stroke="#e4b65b" />
+  <text x="484" y="244" class="head">Audit Rules Engine</text>
+  <text x="484" y="269" class="body">KG001–KG006 · severity · remediation</text>
+  <text x="484" y="287" class="small">Kubernetes YAML + Dockerfiles</text>
+
+  <rect x="760" y="208" width="260" height="92" class="box" fill="#f1eaff" stroke="#aa8be4" />
+  <text x="784" y="244" class="head">Log Triage Engine</text>
+  <text x="784" y="269" class="body">Evidence-backed root-cause summaries</text>
+  <text x="784" y="287" class="small">Container and CI logs</text>
+
+  <rect x="460" y="337" width="560" height="78" class="box" fill="#eef2f7" stroke="#aab6c7" />
+  <text x="484" y="370" class="head">Input parsing and normalization</text>
+  <text x="484" y="394" class="body">Multi-document YAML · Dockerfile context · safe malformed/empty input handling</text>
+
+  <!-- Main flows -->
+  <path d="M326 191 H390 V254 H460" class="arrow" />
+  <path d="M326 356 H390 V272 H460" class="arrow" />
+  <path d="M326 216 H376 V254 H760" class="arrow" />
+  <path d="M326 382 H360 V272 H760" class="arrow" />
+  <path d="M590 300 V337" class="arrow" />
+  <path d="M890 300 V337" class="arrow" />
+
+  <!-- Automation -->
+  <rect x="56" y="500" width="1010" height="100" class="box" fill="#fff0f0" stroke="#e39b9b" />
+  <text x="82" y="538" class="head">GitHub Actions automation</text>
+  <text x="82" y="565" class="body">Pull request / push → install project → run pytest -v → report pass/fail checks</text>
+  <text x="82" y="585" class="small">Tests cover parser edge cases, audit rules, log triage, and application adapters</text>
+  <path d="M560 454 V480 H560 V500" class="arrow dashed" />
+  <text x="578" y="480" class="small">automated validation</text>
+</svg>
