@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: kubeguard-preflight
+    runtime: docker
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
